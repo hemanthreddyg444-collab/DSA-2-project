@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureVote — Multi-Module Election Analytics & DSA Visualization Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-container">
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <span class="logo-icon">🗳️</span>
+            <div class="logo-text">
+                <strong>SecureVote</strong>
+                <small>DSA Suite & Analytics</small>
+            </div>
+        </div>
+        
+        <nav class="nav-menu">
+            <button class="nav-item active" data-tab="tab-dashboard">
+                <span class="nav-icon">📊</span> Overview & Voting
+            </button>
+            <button class="nav-item" data-tab="tab-voters">
+                <span class="nav-icon">👥</span> Voter BST Registry
+            </button>
+            <button class="nav-item" data-tab="tab-candidates">
+                <span class="nav-icon">🏅</span> Candidates & AVL
+            </button>
+            <button class="nav-item" data-tab="tab-indexing">
+                <span class="nav-icon">📁</span> Index & Range Lab
+            </button>
+            <button class="nav-item" data-tab="tab-network">
+                <span class="nav-icon">🕸️</span> Network Topology
+            </button>
+            <button class="nav-item" data-tab="tab-benchmarks">
+                <span class="nav-icon">⚡</span> Sort Benchmarks
+            </button>
+            <button class="nav-item" data-tab="tab-optimizers">
+                <span class="nav-icon">📈</span> Campaign Optimizers
+            </button>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <span class="db-badge"><span class="db-dot"></span>PostgreSQL Linked</span>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <main class="main-content">
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <h1 class="page-title" id="current-tab-title">Overview Dashboard</h1>
+            </div>
+            <div class="topbar-right">
+                <span class="live-badge"><span class="dot"></span>LIVE STATE</span>
+                <span class="clock-display" id="header-time">--:--:--</span>
+            </div>
+        </header>
+
+        <!-- CONTENT PANEL CONTAINER -->
+        <div class="panel-container">
+            
+            <!-- ========================================================= -->
+            <!-- 1. DASHBOARD & VOTING BOOTH -->
+            <!-- ========================================================= -->
+            <section class="tab-panel active" id="tab-dashboard">
+                <!-- Status Highlight Card -->
+                <div class="status-card" id="status-card">
+                    <div class="status-left">
+                        <div class="status-label" id="status-label">CURRENT STANDINGS</div>
+                        <h2 class="status-title" id="status-title">Loading standings...</h2>
+                        <p class="status-desc" id="status-desc">Fetching latest vote totals from database...</p>
+                    </div>
+                    <div class="status-stats">
+                        <div class="sstat">
+                            <span class="sstat-val" id="s-pct">—</span>
+                            <span class="sstat-key">Vote Share</span>
+                        </div>
+                        <div class="sstat-div"></div>
+                        <div class="sstat">
+                            <span class="sstat-val" id="s-votes">—</span>
+                            <span class="sstat-key">Total Votes</span>
+                        </div>
+                        <div class="sstat-div"></div>
+                        <div class="sstat">
+                            <span class="sstat-val" id="s-margin">—</span>
+                            <span class="sstat-key">Margin</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-2-1">
+                    <!-- Left: Party Standings & Head to Head -->
+                    <div class="card flex-col">
+                        <h3 class="section-title">Party Standings</h3>
+                        <div id="party-cards" class="party-cards-container"></div>
+                        
+                        <div class="comp-wrap">
+                            <div class="comp-labels">
+                                <span id="comp-la" class="text-red">🌹 Party A</span>
+                                <span class="comp-mid">HEAD TO HEAD</span>
+                                <span id="comp-lb" class="text-blue">Party B ⚡</span>
+                            </div>
+                            <div class="comp-bar">
+                                <div class="comp-a" id="comp-a" style="width:50%"></div>
+                                <div class="comp-b" id="comp-b" style="width:50%"></div>
+                            </div>
+                            <div class="comp-pcts">
+                                <span class="text-red" id="comp-pa">0%</span>
+                                <span class="text-blue" id="comp-pb">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Vote Share & Turnout & Session -->
+                    <div class="flex-col gap-24">
+                        <div class="card align-center text-center">
+                            <h3 class="section-title">Vote Share Distribution</h3>
+                            <div class="donut-wrap">
+                                <canvas id="donut-canvas" width="150" height="150"></canvas>
+                                <div class="donut-mid">
+                                    <span class="donut-num" id="donut-pct">—</span>
+                                    <span class="donut-lbl">leader</span>
+                                </div>
+                            </div>
+                            <div id="donut-legend" class="legend"></div>
+                        </div>
+
+                        <div class="card">
+                            <h3 class="section-title">Voter Turnout Analysis</h3>
+                            <div class="trow">
+                                <span class="tkey">Registered Voters</span>
+                                <span class="tval" id="t-reg">—</span>
+                            </div>
+                            <div class="trow">
+                                <span class="tkey">Ballots Cast</span>
+                                <span class="tval" id="t-voted">—</span>
+                            </div>
+                            <div class="trow">
+                                <span class="tkey">Turnout Rate</span>
+                                <span class="tval text-green" id="t-rate">—</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" id="t-bar" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Voting Booth widget -->
+                <div class="card margin-top-24 voting-booth-card">
+                    <div class="booth-header">
+                        <span class="booth-badge">🔒 SECURE CRYPTO BOOTH</span>
+                        <h3 class="booth-title">Real-time Ballot Box</h3>
+                        <p class="booth-subtitle">Cast a vote directly into the SQL backend. The system automatically updates the in-memory trees and runs real-time audit protocols.</p>
+                    </div>
+                    <form id="vote-form" class="booth-form">
+                        <div class="form-group">
+                            <label for="booth-voter-id">Voter ID Number</label>
+                            <input type="number" id="booth-voter-id" required placeholder="Enter your 5-digit registered ID (e.g., 10015)">
+                        </div>
+                        <div class="form-group">
+                            <label for="booth-candidate-select">Select Candidate / Party</label>
+                            <select id="booth-candidate-select" required>
+                                <option value="">-- Choose Candidate --</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-success font-semibold" id="btn-cast-vote">🗳️ Submit Anonymous Ballot</button>
+                    </form>
+                    <div id="booth-feedback" class="feedback-msg"></div>
+                </div>
+
+                <!-- Blockchain Ledger Visualizer Card (NEW FEATURE) -->
+                <div class="card margin-top-24 blockchain-card">
+                    <div class="blockchain-header-row">
+                        <div>
+                            <span class="vis-badge" style="color:var(--cyan); border-color:rgba(56,189,248,0.3); background:rgba(56,189,248,0.08);">SECURE LEDGER</span>
+                            <h3 class="card-title">Cryptographic Blockchain Audit Ledger</h3>
+                            <p class="card-subtitle">Real-time election ledger visualizing vote immutability. Casting a vote mines a new block on the chain.</p>
+                        </div>
+                        <button class="btn btn-danger btn-sm" id="btn-simulate-tamper-all" style="display:none;">Simulate Chain Tamper</button>
+                    </div>
+
+                    <!-- Tamper Alarm Banner -->
+                    <div class="tamper-alarm-banner hidden" id="blockchain-alarm-banner">
+                        <span class="alarm-icon">🚨</span>
+                        <div class="alarm-text">
+                            <strong>CRITICAL BLOCKCHAIN MISMATCH DETECTED</strong>
+                            <span>A block has been tampered with. Cryptographic hash links are broken. Integrity validation failed.</span>
+                        </div>
+                        <button class="btn btn-sm btn-primary" id="btn-restore-chain" style="margin-left:auto;">Reset & Recalculate</button>
+                    </div>
+
+                    <!-- Horizontal Scrollable Chain -->
+                    <div class="blockchain-scroll-container">
+                        <div class="blockchain-chain" id="blockchain-chain-render">
+                            <div class="blockchain-empty">No blocks mined yet. Cast a ballot to start the chain.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 2. VOTER REGISTRY & BST AUDIT -->
+            <!-- ========================================================= -->
+            <section class="tab-panel" id="tab-voters">
+                <div class="grid-1-2">
+                    <!-- Left: Control Panels -->
+                    <div class="flex-col gap-24">
+                        <!-- Aadhaar Document OCR Scanner (NEW FEATURE) -->
+                        <div class="card scanner-card">
+                            <div class="vis-badge">OCR SIMULATION</div>
+                            <h3 class="card-title">Aadhaar OCR Document Scanner</h3>
+                            <p class="card-subtitle">Drop a text or image file of an Aadhaar card to extract voter details, verify cryptographic signatures, and autofill the form.</p>
+                            
+                            <div class="scanner-dropzone" id="scanner-dropzone">
+                                <span class="scanner-icon">📸</span>
+                                <p class="scanner-text">Drag Aadhaar file here or click to scan</p>
+                                <input type="file" id="scanner-file-input" accept="image/*,text/*" style="display:none;">
+                            </div>
+                            
+                            <div class="scanner-laser-box hidden" id="scanner-laser-box">
+                                <div class="scanner-laser-line"></div>
+                                <span class="scanner-status">Analyzing security layers...</span>
+                            </div>
+                            
+                            <div class="scanner-result-badge hidden" id="scanner-result-badge">
+                                <span class="badge-success-icon">✓</span> Aadhaar Signature Verified
+                            </div>
+                        </div>
+
+                        <!-- Voter Registration -->
+                        <div class="card">
+                            <h3 class="card-title">Add New Voter</h3>
+                            <p class="card-subtitle">Enforce triple fraud checks: unique ID, unique Aadhaar, and correct Aadhaar formatting.</p>
+                            <form id="voter-reg-form" class="flex-col gap-14">
+                                <div class="form-group">
+                                    <label for="reg-voter-id">Voter ID</label>
+                                    <input type="number" id="reg-voter-id" required placeholder="Enter numeric ID (e.g., 10022)">
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-voter-name">Full Name</label>
+                                    <input type="text" id="reg-voter-name" required placeholder="Enter voter's full name">
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-voter-region">Region</label>
+                                    <select id="reg-voter-region" required>
+                                        <option value="North">North Region</option>
+                                        <option value="East">East Region</option>
+                                        <option value="West">West Region</option>
+                                        <option value="South">South Region</option>
+                                        <option value="Central">Central Region</option>
+                                        <option value="Northeast">Northeast Region</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-voter-aadhaar">Aadhaar Card Number</label>
+                                    <input type="text" id="reg-voter-aadhaar" required placeholder="12-digit number (e.g., 123456789012)">
+                                </div>
+                                <button type="submit" class="btn btn-primary" id="btn-register-voter">➕ Register Voter Record</button>
+                            </form>
+                            <div id="voter-reg-feedback" class="feedback-msg"></div>
+                        </div>
+
+                        <!-- Voter Search Speed Lab -->
+                        <div class="card search-lab-card">
+                            <h3 class="card-title">BST Binary Search Tester</h3>
+                            <p class="card-subtitle">Search the database using Binary Search Tree mechanics and measure complexity analysis in real time.</p>
+                            <div class="search-bar-wrap">
+                                <input type="number" id="search-voter-id" placeholder="Search Voter ID (e.g., 10015)">
+                                <button class="btn btn-primary" id="btn-search-voter">🔍 Search</button>
+                            </div>
+                            <div id="search-result-panel" class="search-result-panel hidden">
+                                <!-- Filled by JS -->
+                            </div>
+                        </div>
+
+                        <!-- De-register voter -->
+                        <div class="card">
+                            <h3 class="card-title">Deregister Voter</h3>
+                            <p class="card-subtitle">Removes voter record from BST, B-Tree, B+ Tree, and PostgreSQL database.</p>
+                            <div class="search-bar-wrap">
+                                <input type="number" id="delete-voter-id" placeholder="Voter ID to delete">
+                                <button class="btn btn-danger" id="btn-delete-voter">❌ Remove</button>
+                            </div>
+                            <div id="voter-delete-feedback" class="feedback-msg"></div>
+                        </div>
+
+                        <!-- File-Based Operations: Bulk Import / Export (NEW FEATURE) -->
+                        <div class="card file-operations-card">
+                            <div class="vis-badge">FILE OPERATIONS</div>
+                            <h3 class="card-title">Registry Backup & Bulk Import</h3>
+                            <p class="card-subtitle">Upload CSV/JSON files to import voters in bulk, or download exports of the registered ledger.</p>
+                            
+                            <div class="bulk-import-dropzone" id="bulk-import-dropzone">
+                                <span class="dropzone-icon">📁</span>
+                                <p class="dropzone-text">Drop CSV or JSON here to import</p>
+                                <input type="file" id="bulk-import-input" accept=".csv,.json" style="display:none;">
+                            </div>
+                            
+                            <!-- Import Results Summary panel -->
+                            <div class="import-summary-panel hidden" id="import-summary-panel">
+                                <!-- Filled by JS -->
+                            </div>
+
+                            <div class="flex-col gap-10 margin-top-14">
+                                <span class="form-group label" style="font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase;">Download Templates</span>
+                                <div class="flex-row gap-10">
+                                    <button class="btn btn-secondary btn-sm flex-1" id="btn-download-csv-template">📄 CSV Template</button>
+                                    <button class="btn btn-secondary btn-sm flex-1" id="btn-download-json-template">📄 JSON Template</button>
+                                </div>
+                                <span class="form-group label margin-top-12" style="font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase;">Export Ledger Backup</span>
+                                <div class="flex-row gap-10">
+                                    <button class="btn btn-primary btn-sm flex-1" id="btn-export-csv">📥 Backup (CSV)</button>
+                                    <button class="btn btn-primary btn-sm flex-1" id="btn-export-json">📥 Backup (JSON)</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: BST Tree Visualizer & Traversals & Voter Card -->
+                    <div class="flex-col gap-24">
+                        <!-- BST Visualizer -->
+                        <div class="card flex-col min-h-400">
+                            <div class="visualizer-header">
+                                <span class="vis-badge">DATA STRUCTURE VISUALIZER</span>
+                                <h3 class="card-title">Voter Binary Search Tree (BST)</h3>
+                                <p class="card-subtitle">Live structural layout of the voter database. Re-rendered recursively on modifications.</p>
+                            </div>
+                            
+                            <!-- Tree SVG Render Area -->
+                            <div class="tree-canvas-container">
+                                <svg id="voter-tree-svg" class="tree-svg" width="100%" height="320"></svg>
+                                <div class="tree-controls">
+                                    <button class="btn btn-sm btn-secondary" id="btn-center-bst">Center Tree</button>
+                                </div>
+                            </div>
+
+                            <!-- Traversals Audit Box -->
+                            <div class="traversal-audits">
+                                <div class="traversal-header">
+                                    <h4 class="card-title">Database Audit Traversals</h4>
+                                    <p class="card-subtitle">Traversing tree nodes in different mathematical orderings.</p>
+                                </div>
+                                <div class="traversal-buttons">
+                                    <button class="btn btn-sm btn-secondary" id="btn-audit-inorder">Inorder (Sorted ID)</button>
+                                    <button class="btn btn-sm btn-secondary" id="btn-audit-preorder">Preorder (Root First)</button>
+                                    <button class="btn btn-sm btn-secondary" id="btn-audit-postorder">Postorder (Leaves First)</button>
+                                    <button class="btn btn-sm btn-secondary" id="btn-audit-levelorder">Level-order (BFS)</button>
+                                </div>
+                                <div class="traversal-results hidden" id="traversal-results-box">
+                                    <div class="traversal-name" id="traversal-active-name">Traversed Path:</div>
+                                    <div class="traversal-path-nodes" id="traversal-active-path"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cryptographic Digital Voter ID Card (NEW FEATURE) -->
+                        <div class="card holographic-card-wrap hidden" id="voter-id-card-wrap">
+                            <div class="vis-badge" style="color:var(--amber); border-color:rgba(226,169,59,0.3); background:rgba(226,169,59,0.08);">SECURE PASS</div>
+                            <h3 class="card-title">Cryptographic Digital Voter Pass</h3>
+                            <p class="card-subtitle">Verifiable digital card generated using client-side SHA-256 signature hashes and embedded QR ledger codes.</p>
+                            
+                            <!-- Actual ID Card Container -->
+                            <div class="voter-id-card" id="voter-id-card-render">
+                                <div class="vic-hologram"></div>
+                                <div class="vic-header">
+                                    <div class="vic-logo">🗳️</div>
+                                    <div class="vic-title-block">
+                                        <span class="vic-main-title">ELECTION COMMISSION</span>
+                                        <span class="vic-sub-title">SECUREVOTE DIGITAL PASS</span>
+                                    </div>
+                                    <span class="vic-status-chip" id="vic-status-chip">ELIGIBLE</span>
+                                </div>
+                                
+                                <div class="vic-body">
+                                    <div class="vic-photo-box">
+                                        <span class="vic-silhouette">👤</span>
+                                        <span class="vic-watermark">SECURE</span>
+                                    </div>
+                                    
+                                    <div class="vic-info-grid">
+                                        <div class="vic-field">
+                                            <span class="vic-lbl">VOTER ID</span>
+                                            <span class="vic-val" id="vic-card-id">10015</span>
+                                        </div>
+                                        <div class="vic-field">
+                                            <span class="vic-lbl">FULL NAME</span>
+                                            <span class="vic-val" id="vic-card-name">Alice Cooper</span>
+                                        </div>
+                                        <div class="vic-field">
+                                            <span class="vic-lbl">REGION</span>
+                                            <span class="vic-val" id="vic-card-region">North Region</span>
+                                        </div>
+                                        <div class="vic-field">
+                                            <span class="vic-lbl">AADHAAR HASH</span>
+                                            <span class="vic-val" id="vic-card-aadhaar">XXXX-XXXX-1234</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="vic-qr-box">
+                                        <canvas id="vic-qr-canvas" width="65" height="65"></canvas>
+                                    </div>
+                                </div>
+                                
+                                <div class="vic-footer">
+                                    <div class="vic-sig-block">
+                                        <span class="vic-lbl">DIGITAL CRYPTO SIGNATURE (SHA-256)</span>
+                                        <span class="vic-sig-hash" id="vic-card-signature">b5a2c9...f34a</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex-row gap-10 margin-top-14 justify-end">
+                                <button class="btn btn-secondary btn-sm" id="btn-copy-sig-hash">📋 Copy Signature Hash</button>
+                                <button class="btn btn-success btn-sm" id="btn-print-voter-card">🖨️ Download Voter Pass</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Full Voter List Table -->
+                <div class="card margin-top-24">
+                    <div class="table-header">
+                        <h3 class="card-title">Voter Registry Database Table</h3>
+                        <input type="text" id="voter-table-filter" placeholder="Filter voters by name, ID, or region...">
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table" id="voter-table">
+                            <thead>
+                                <tr>
+                                    <th>ID Number</th>
+                                    <th>Full Name</th>
+                                    <th>Region</th>
+                                    <th>Aadhaar Card</th>
+                                    <th>Ballot Status</th>
+                                    <th>Voted For</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="voter-table-body">
+                                <!-- Filled by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 3. CANDIDATES & AVL STANDINGS -->
+            <!-- ========================================================= -->
+            <section class="tab-panel" id="tab-candidates">
+                <div class="grid-1-2">
+                    <!-- Left Column: Operations -->
+                    <div class="flex-col gap-24">
+                        <!-- Add/Update Candidate -->
+                        <div class="card">
+                            <h3 class="card-title">Add or Update Candidate</h3>
+                            <p class="card-subtitle">Inserts a candidate. Re-balances the standings AVL tree to maintain logarithmic search speed.</p>
+                            <form id="cand-upsert-form" class="flex-col gap-14">
+                                <div class="form-group">
+                                    <label for="upsert-cand-name">Candidate Name / Party</label>
+                                    <input type="text" id="upsert-cand-name" required placeholder="Name (e.g. Party C)">
+                                </div>
+                                <div class="form-group">
+                                    <label for="upsert-cand-votes">Starting Votes</label>
+                                    <input type="number" id="upsert-cand-votes" min="0" required placeholder="Starting vote count">
+                                </div>
+                                <button type="submit" class="btn btn-primary">💾 Upsert Candidate</button>
+                            </form>
+                            <div id="cand-upsert-feedback" class="feedback-msg"></div>
+                        </div>
+
+                        <!-- Disqualify Candidate -->
+                        <div class="card">
+                            <h3 class="card-title">Disqualify / Remove Candidate</h3>
+                            <p class="card-subtitle">Deletes candidate from database and triggers an AVL structural re-balance.</p>
+                            <div class="search-bar-wrap">
+                                <select id="disqualify-cand-select">
+                                    <option value="">-- Select Candidate --</option>
+                                </select>
+                                <button class="btn btn-danger" id="btn-delete-candidate">🚫 Disqualify</button>
+                            </div>
+                            <div id="cand-delete-feedback" class="feedback-msg"></div>
+                        </div>
+
+                        <!-- AVL Balanced Speed Card -->
+                        <div class="card speed-compare-card">
+                            <div class="vis-badge">HEIGHT ANALYSIS</div>
+                            <h3 class="card-title">BST vs AVL Balancer</h3>
+                            <p class="card-subtitle">Why we balance candidate records: AVL tree auto-rotates to remain shallow, ensuring logarithmic speeds.</p>
+                            <div class="height-bar-grid">
+                                <div class="hbar-wrap">
+                                    <span class="hbar-lbl">BST (Unbalanced)</span>
+                                    <div class="hbar-track">
+                                        <div class="hbar-fill bg-red" id="h-bst-bar" style="height:10%"></div>
+                                    </div>
+                                    <span class="hbar-val" id="h-bst-val">—</span>
+                                </div>
+                                <div class="hbar-wrap">
+                                    <span class="hbar-lbl">AVL (Self-Balanced)</span>
+                                    <div class="hbar-track">
+                                        <div class="hbar-fill bg-green" id="h-avl-bar" style="height:10%"></div>
+                                    </div>
+                                    <span class="hbar-val" id="h-avl-val">—</span>
+                                </div>
+                            </div>
+                            <div class="height-note">
+                                💡 Insertion of 100 items: Unbalanced tree height is tall, while self-balancing AVL stays extremely low and fast.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Visual AVL Tree -->
+                    <div class="card flex-col flex-1 min-h-450">
+                        <div class="visualizer-header">
+                            <span class="vis-badge">BALANCED NODE TREE</span>
+                            <h3 class="card-title">Balanced Candidate AVL Tree</h3>
+                            <p class="card-subtitle">Voters look up candidate records in AVL index. Hover nodes to inspect vote weights and tree heights.</p>
+                        </div>
+                        <div class="tree-canvas-container">
+                            <svg id="candidate-tree-svg" class="tree-svg" width="100%" height="360"></svg>
+                            <div class="tree-controls">
+                                <button class="btn btn-sm btn-secondary" id="btn-center-avl">Center Tree</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 4. INDEX & RANGE QUERY LABS -->
+            <!-- ========================================================= -->
+            <section class="tab-panel" id="tab-indexing">
+                <!-- B-Tree and B+ Tree Section -->
+                <div class="grid-1-1">
+                    <!-- B-Tree Index Explorer -->
+                    <div class="card flex-col">
+                        <div class="vis-badge">MULTI-WAY B-TREE</div>
+                        <h3 class="card-title">Voter ID Index (B-Tree Visualizer)</h3>
+                        <p class="card-subtitle">Hierarchical keys index showing how database partitions records to speed up disk lookups.</p>
+                        <div class="btree-box-container" id="btree-visualizer">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- B+ Tree Range Search -->
+                    <div class="card flex-col">
+                        <div class="vis-badge">B+ TREE INDEX</div>
+                        <h3 class="card-title">B+ Tree Range Queries</h3>
+                        <p class="card-subtitle">Query range of voter IDs using leaf-node linked lists. Extremely fast for range scans.</p>
+                        <div class="range-search-form">
+                            <div class="form-group flex-1">
+                                <label>Minimum Voter ID</label>
+                                <input type="number" id="bplus-min-id" value="10000" placeholder="10000">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label>Maximum Voter ID</label>
+                                <input type="number" id="bplus-max-id" value="10030" placeholder="10030">
+                            </div>
+                            <button class="btn btn-primary" id="btn-bplus-query" style="align-self: flex-end; margin-bottom: 2px;">Search Range</button>
+                        </div>
+                        <div class="range-results-box">
+                            <h4 class="card-title">Query Results</h4>
+                            <div class="range-results-list" id="bplus-results-list">
+                                <!-- Filled by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Segment & Fenwick Trees Section -->
+                <div class="card margin-top-24">
+                    <div class="vis-badge">ADVANCED RANGE STRUCTURES</div>
+                    <h3 class="card-title">Segment Tree & Fenwick Tree Range Lab</h3>
+                    <p class="card-subtitle">Manage regional vote counts (6 geographical sectors) and query sums using O(log N) tree structures.</p>
+                    
+                    <!-- Regional Vote Visual Array -->
+                    <div class="regional-array-wrapper">
+                        <h4 class="card-title align-center">Geographical Regional Votes Array</h4>
+                        <div class="regions-array" id="regions-array-view">
+                            <!-- 6 cells populated by JS -->
+                        </div>
+                    </div>
+
+                    <div class="grid-1-1 margin-top-24">
+                        <!-- Segment Tree Range Lab -->
+                        <div class="card nested-card">
+                            <div class="tree-badge segment-badge">Segment Tree (Lazy Propagation)</div>
+                            <p class="card-subtitle">Great for range queries AND range updates. Add votes to a range of regions instantly.</p>
+                            
+                            <div class="lab-operations flex-col gap-14">
+                                <div class="flex-row gap-10">
+                                    <div class="form-group flex-1">
+                                        <label>Start Region index</label>
+                                        <select id="seg-query-l">
+                                            <option value="0">Region 0</option>
+                                            <option value="1">Region 1</option>
+                                            <option value="2">Region 2</option>
+                                            <option value="3">Region 3</option>
+                                            <option value="4">Region 4</option>
+                                            <option value="5">Region 5</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label>End Region index</label>
+                                        <select id="seg-query-r">
+                                            <option value="0">Region 0</option>
+                                            <option value="1">Region 1</option>
+                                            <option value="2">Region 2</option>
+                                            <option value="3">Region 3</option>
+                                            <option value="4">Region 4</option>
+                                            <option value="5" selected>Region 5</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="flex-row gap-10">
+                                    <button class="btn btn-primary flex-1" id="btn-seg-query">🔍 Query Range Sum</button>
+                                    <input type="number" id="seg-update-val" value="50" placeholder="Add value" style="width: 110px;">
+                                    <button class="btn btn-success flex-1" id="btn-seg-update">⚡ Add Range Votes</button>
+                                </div>
+                                <div class="lab-result-alert" id="seg-lab-result">Result: --</div>
+                            </div>
+                        </div>
+
+                        <!-- Fenwick Tree Prefix Lab -->
+                        <div class="card nested-card">
+                            <div class="tree-badge fenwick-badge">Fenwick Tree (Binary Indexed Tree)</div>
+                            <p class="card-subtitle">Memory efficient. Computes prefix sums and handles point updates in O(log N) time.</p>
+                            
+                            <div class="lab-operations flex-col gap-14">
+                                <div class="flex-row gap-10">
+                                    <div class="form-group flex-1">
+                                        <label>Prefix Sum limit (1-6)</label>
+                                        <select id="fen-query-idx">
+                                            <option value="1">Up to region 1</option>
+                                            <option value="2">Up to region 2</option>
+                                            <option value="3">Up to region 3</option>
+                                            <option value="4">Up to region 4</option>
+                                            <option value="5">Up to region 5</option>
+                                            <option value="6" selected>Up to region 6</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label>Point Update index (1-6)</label>
+                                        <select id="fen-update-idx">
+                                            <option value="1">Region 1</option>
+                                            <option value="2">Region 2</option>
+                                            <option value="3">Region 3</option>
+                                            <option value="4">Region 4</option>
+                                            <option value="5">Region 5</option>
+                                            <option value="6">Region 6</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="flex-row gap-10">
+                                    <button class="btn btn-primary flex-1" id="btn-fen-query">🔍 Query Prefix Sum</button>
+                                    <input type="number" id="fen-update-val" value="30" placeholder="Delta value" style="width: 110px;">
+                                    <button class="btn btn-success flex-1" id="btn-fen-update">⚡ Update Point</button>
+                                </div>
+                                <div class="lab-result-alert" id="fen-lab-result">Result: --</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tree Structure Comparison and Layout identity check -->
+                    <div class="indexing-footer-comp margin-top-24">
+                        <h4 class="card-title">Isomorphic & Identical Tree Tester</h4>
+                        <p class="card-subtitle">Validates structural shapes of trees. Recursively checks for structural symmetry (Isomorphism) and key identity.</p>
+                        <div class="flex-row gap-10 margin-top-12">
+                            <button class="btn btn-secondary" id="btn-check-tree-isomorphism">🔬 Run Recursive Isomorphism Audit</button>
+                            <div class="tree-comparison-alert" id="tree-comp-result">Audit results will appear here...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 5. ELECTION NETWORK TOPOLOGY -->
+            <!-- ========================================================= -->
+            <section class="tab-panel" id="tab-network">
+                <!-- Status & KPI Grid -->
+                <div class="network-card">
+                    <div class="network-canvas-container">
+                        <canvas id="network-canvas" width="700" height="350"></canvas>
+                        <div class="canvas-hint">💡 Pro-Tip: Drag hubs to rearrange the map. Click a hub to set it as transit SOURCE node.</div>
+                    </div>
+                    
+                    <div class="network-details">
+                        <div class="details-header">
+                            <span class="active-node-badge">Source: <strong id="net-active-badge">HQ</strong></span>
+                            <span class="net-pulse"><span class="net-dot"></span>Network Online</span>
+                        </div>
+                        
+                        <div class="net-kpi-grid">
+                            <div class="net-kpi">
+                                <span class="net-kpi-val" id="net-components">—</span>
+                                <span class="net-kpi-key">Connected Parts</span>
+                            </div>
+                            <div class="net-kpi">
+                                <span class="net-kpi-val" id="net-cycle">—</span>
+                                <span class="net-kpi-key">Has Cycle (DFS)</span>
+                            </div>
+                        </div>
+
+                        <div class="net-analytics-list">
+                            <div class="net-row">
+                                <span class="nkey">BFS Flow Order</span>
+                                <span class="nval text-green" id="net-bfs">—</span>
+                            </div>
+                            <div class="net-row">
+                                <span class="nkey">Kosaraju's SCCs</span>
+                                <span class="nval text-blue" id="net-sccs">—</span>
+                            </div>
+                        </div>
+
+                        <div class="net-controls">
+                            <label class="control-toggle">
+                                <input type="checkbox" id="toggle-mst">
+                                <span class="toggle-slider"></span>
+                                <span class="toggle-label">Highlight Minimum Spanning Tree (MST)</span>
+                            </label>
+                        </div>
+
+                        <!-- Network Editor Panel -->
+                        <div class="graph-editor-wrap">
+                            <div class="editor-title">🔧 Topology Map Editor</div>
+                            <div class="editor-section">
+                                <div class="editor-row">
+                                    <input type="text" id="node-name-input" placeholder="Hub Name (e.g. St-4)">
+                                    <button class="btn btn-primary btn-sm" id="btn-add-node">Add Hub</button>
+                                </div>
+                                <div class="editor-row editor-edge-row">
+                                    <select id="edge-src-select"></select>
+                                    <span class="editor-arrow">➔</span>
+                                    <select id="edge-dest-select"></select>
+                                    <input type="number" id="edge-weight-input" min="1" placeholder="Dist (km)" style="width: 80px;">
+                                    <button class="btn btn-success btn-sm" id="btn-add-edge">Connect</button>
+                                </div>
+                                <div class="editor-actions">
+                                    <select id="delete-node-select" style="max-width: 120px;">
+                                        <option value="">-- Delete Hub --</option>
+                                    </select>
+                                    <button class="btn btn-danger btn-sm" id="btn-delete-node">Delete</button>
+                                    <button class="btn btn-secondary btn-sm" id="btn-reset-graph">Reset Map</button>
+                                    <button class="btn btn-danger btn-sm" id="btn-clear-graph" style="background:#a82c2c;">Clear All</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dijkstra, Bellman-Ford, Floyd-Warshall & Scheduling section -->
+                <div class="grid-1-1 margin-top-24">
+                    <!-- Transit Router & Paths -->
+                    <div class="card flex-col">
+                        <div class="vis-badge">SHORTEST PATH ROUTERS</div>
+                        <h3 class="card-title">Routing Protocols & Discounts</h3>
+                        <p class="card-subtitle">Compares Dijkstra path routing with Bellman-Ford. Bellman-Ford traverses negative-cost routes (regional discounts).</p>
+                        
+                        <!-- Dijkstra list -->
+                        <h4 class="card-title margin-top-12">Dijkstra Shortest Paths (Transit Cost)</h4>
+                        <div class="paths-list" id="net-paths-list">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <!-- Bellman-Ford discount explorer -->
+                        <h4 class="card-title margin-top-18">Bellman-Ford Discount Explorer (HQ Source)</h4>
+                        <p class="card-subtitle">Examines a regional network incorporating cost discounts (negative weights e.g., Hub A ➔ Hub B = -3km).</p>
+                        <div class="bellman-ford-box" id="bellman-ford-results">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Floyd Warshall & Topological sort -->
+                    <div class="flex-col gap-24">
+                        <!-- Floyd Warshall grid -->
+                        <div class="card">
+                            <div class="vis-badge">ALL-PAIRS SHORTEST PATHS</div>
+                            <h3 class="card-title">Floyd-Warshall Distance Table (km)</h3>
+                            <p class="card-subtitle">Dynamic programming grid matrix showing all-pairs shortest paths computed in O(V³) time.</p>
+                            <div class="table-scroll margin-top-12">
+                                <table class="fw-matrix-table" id="fw-matrix">
+                                    <!-- Filled by JS -->
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Topological Sort scheduling -->
+                        <div class="card">
+                            <div class="vis-badge">DAG SCHEDULING</div>
+                            <h3 class="card-title">Topological Task Scheduler</h3>
+                            <p class="card-subtitle">Arranges deployment tasks linearly, resolving dependency constraints using topological sorting.</p>
+                            <div class="task-scheduler-view margin-top-12">
+                                <div class="timeline-trail" id="task-timeline">
+                                    <!-- Filled by JS -->
+                                </div>
+                                <p class="timer-note">Tasks: 0: Prep ➔ 1: Setup ➔ 2: Calibrate ➔ 3: Test ➔ 4: Deploy ➔ 5: Audit ➔ 6: Report</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 6. PERFORMANCE BENCHMARKS -->
+            <!-- ========================================================= -->
+            <section class="tab-panel" id="tab-benchmarks">
+                <div class="card">
+                    <div class="vis-badge">COMPLEXITY BENCHMARKS</div>
+                    <h3 class="card-title">Sorting Performance Speed Tests</h3>
+                    <p class="card-subtitle">Execute sorting algorithms directly on the PostgreSQL database records and compare computation times in milliseconds.</p>
+                    <div class="flex-row gap-10 margin-top-12">
+                        <button class="btn btn-success" id="btn-run-benchmarks">⚡ Run Sorting Speed Tests</button>
+                        <span id="benchmark-status" class="benchmark-status-idle">Server idle. Ready for speed tests.</span>
+                    </div>
+                </div>
+
+                <div class="grid-1-1 margin-top-24">
+                    <!-- Speed comparison chart -->
+                    <div class="card flex-col">
+                        <h3 class="card-title">Sorting Speed Comparison Chart</h3>
+                        <p class="card-subtitle">Comparing Bubble, Merge, Quick, Heap, and Radix Sort (values in milliseconds). Shorter bars represent faster execution speeds.</p>
+                        
+                        <div class="chart-controls margin-top-12">
+                            <label for="benchmark-size-select">Array Size:</label>
+                            <select id="benchmark-size-select">
+                                <option value="100">100 Elements</option>
+                                <option value="1000" selected>1000 Elements</option>
+                                <option value="5000">5000 Elements</option>
+                            </select>
+                            <label for="benchmark-type-select" style="margin-left: 14px;">Data Profile:</label>
+                            <select id="benchmark-type-select">
+                                <option value="Random" selected>Random Profile</option>
+                                <option value="Sorted">Sorted Profile</option>
+                                <option value="Reverse">Reverse Sorted Profile</option>
+                            </select>
+                        </div>
+
+                        <!-- Custom HTML Bar Chart container -->
+                        <div class="bar-chart-container margin-top-18" id="benchmark-chart-bars">
+                            <div class="chart-placeholder">Run speed tests to render comparison graphs...</div>
+                        </div>
+                    </div>
+
+                    <!-- Benchmark details table -->
+                    <div class="card flex-col">
+                        <h3 class="card-title">Raw Benchmark Execution Speeds (ms)</h3>
+                        <p class="card-subtitle">Full analysis grid fetched directly from the backend server.</p>
+                        <div class="table-scroll margin-top-12">
+                            <table class="data-table small-table" id="benchmark-table">
+                                <thead>
+                                    <tr>
+                                        <th>Dataset Profile</th>
+                                        <th>Bubble Sort</th>
+                                        <th>Merge Sort</th>
+                                        <th>Quick Sort</th>
+                                        <th>Heap Sort</th>
+                                        <th>Radix Sort</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="benchmark-table-body">
+                                    <tr>
+                                        <td colspan="6" class="align-center text-muted">No benchmark data loaded yet. Click the speed test button.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 7. CAMPAIGN OPTIMIZERS (GREEDY & DP) -->
+            <!-- ========================================================= -->
+            <section class="tab-panel" id="tab-optimizers">
+                <!-- Huffman file compressor -->
+                <div class="card">
+                    <div class="vis-badge">GREEDY DATA COMPRESSION</div>
+                    <h3 class="card-title">Huffman Coding File Compressor</h3>
+                    <p class="card-subtitle">Compresses large transmission files using greedy Huffman trees. Encodes letters to bits by frequency weightings.</p>
+                    
+                    <div class="huffman-tool-grid margin-top-14">
+                        <div class="huff-input-pane flex-col gap-10">
+                            <label for="huffman-text-input">Input Data String</label>
+                            <textarea id="huffman-text-input" placeholder="Type a message to compress (e.g. ELECTION DATA SECURITY HIGH)..." rows="4">ELECTION DATA SECURITY HIGH</textarea>
+                            <button class="btn btn-primary" id="btn-huffman-compress">🗜️ Compress Message</button>
+                        </div>
+                        
+                        <div class="huff-results-pane flex-col gap-10">
+                            <h4 class="card-title">Compression Metrics</h4>
+                            <div class="huff-kpis">
+                                <div class="hkpi">
+                                    <span class="hkval" id="huff-orig-bits">—</span>
+                                    <span class="hkkey">Original Bits</span>
+                                </div>
+                                <div class="hkpi">
+                                    <span class="hkval" id="huff-comp-bits">—</span>
+                                    <span class="hkkey">Compressed Bits</span>
+                                </div>
+                                <div class="hkpi">
+                                    <span class="hkval text-green" id="huff-ratio">—</span>
+                                    <span class="hkkey">Saving Ratio</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Huffman Character Codes Map</label>
+                                <div class="huff-code-box" id="huffman-codes-map">--</div>
+                            </div>
+                            <div class="form-group">
+                                <label>Encoded Bit Stream</label>
+                                <div class="huff-code-box word-break" id="huffman-encoded-stream">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Greedy vs DP Coin Change Lab -->
+                <div class="card margin-top-24">
+                    <div class="vis-badge">DECISION MATRIX LAB</div>
+                    <h3 class="card-title">Coin Change Optimizer (Greedy vs Dynamic Programming)</h3>
+                    <p class="card-subtitle">Exposes the failure points of greedy algorithms. Conveys how DP tabulation reaches mathematical optimality.</p>
+                    
+                    <div class="coin-change-form margin-top-14">
+                        <div class="form-group">
+                            <label>Target Amount (to make change)</label>
+                            <input type="number" id="coin-amount" value="6" min="1" placeholder="6">
+                        </div>
+                        <div class="form-group">
+                            <label>Coin Set (Custom coins: 4, 3, 1)</label>
+                            <input type="text" value="4, 3, 1" disabled class="disabled-input">
+                        </div>
+                        <button class="btn btn-primary" id="btn-optimize-coins" style="align-self: flex-end; margin-bottom: 2px;">Calculate Change</button>
+                    </div>
+
+                    <div class="grid-1-1 margin-top-18">
+                        <div class="card nested-card">
+                            <h4 class="card-title text-red">Greedy Approach (Takes largest first)</h4>
+                            <p class="card-subtitle">Fails to find optimal counts for certain sets (e.g. for 6, takes 4 + 1 + 1 = 3 coins).</p>
+                            <div class="coin-res-box" id="coin-greedy-res">--</div>
+                        </div>
+                        <div class="card nested-card">
+                            <h4 class="card-title text-green">DP Tabulation Approach (Smart optimal)</h4>
+                            <p class="card-subtitle">Guarantees absolute mathematical minimum coin counts (e.g. for 6, takes 3 + 3 = 2 coins).</p>
+                            <div class="coin-res-box" id="coin-dp-res">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-1-1 margin-top-24">
+                    <!-- Greedy Activity Selection -->
+                    <div class="card flex-col">
+                        <div class="vis-badge">GREEDY ACTIVITY SELECTION</div>
+                        <h3 class="card-title">Worker Training Schedule selection</h3>
+                        <p class="card-subtitle">Maximizes the number of non-overlapping training sessions scheduled in a single day, sorted by finish times.</p>
+                        <div class="activity-timeline margin-top-12" id="activities-timeline-box">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Knapsack budgeting planners -->
+                    <div class="card flex-col">
+                        <div class="vis-badge">BUDGET ALLOCATIONS</div>
+                        <h3 class="card-title">Campaign Budget & Equipment Planner</h3>
+                        <p class="card-subtitle">Allocation algorithms maximizing marketing reach within budget capacities.</p>
+                        
+                        <div class="form-group margin-top-12">
+                            <label for="knapsack-capacity">Total Campaign Budget ($)</label>
+                            <div class="flex-row gap-10">
+                                <input type="number" id="knapsack-capacity" value="50" placeholder="e.g. 50">
+                                <button class="btn btn-primary" id="btn-calc-knapsack">Optimize Budgets</button>
+                            </div>
+                        </div>
+
+                        <h4 class="card-title margin-top-12">Fractional Knapsack (Greedy Budget Allocation)</h4>
+                        <p class="card-subtitle">Allows split campaigns. Maximizes ROI by value-to-cost ratios.</p>
+                        <div class="alloc-results-box" id="fractional-knapsack-res">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <h4 class="card-title margin-top-18">0/1 Knapsack (DP Equipment Distribution)</h4>
+                        <p class="card-subtitle">No split items allowed. Selects optimal voting machines equipment sets (w: [10,20,30], v: [60,100,120]).</p>
+                        <div class="alloc-results-box bg-slate" id="zeroone-knapsack-res">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Programming String Calculators -->
+                <div class="card margin-top-24">
+                    <div class="vis-badge">DYNAMIC PROGRAMMING SUITE</div>
+                    <h3 class="card-title">Multi-Algorithm DP String & Chain Calculator</h3>
+                    <p class="card-subtitle">Runs advanced Dynamic Programming evaluations on database records and text chains.</p>
+                    
+                    <div class="dp-string-form margin-top-14">
+                        <div class="form-group flex-1">
+                            <label>String Chain 1 (e.g. Log sequence 1)</label>
+                            <input type="text" id="dp-s1" value="ABCDE" placeholder="ABCDE">
+                        </div>
+                        <div class="form-group flex-1">
+                            <label>String Chain 2 (e.g. Log sequence 2)</label>
+                            <input type="text" id="dp-s2" value="ACE" placeholder="ACE">
+                        </div>
+                        <button class="btn btn-primary" id="btn-calc-dp-suite" style="align-self: flex-end; margin-bottom: 2px;">Compute DP Matrix</button>
+                    </div>
+
+                    <div class="grid-2-2 margin-top-18">
+                        <div class="dp-metric-card">
+                            <span class="dp-m-val" id="dp-lcs-val">—</span>
+                            <span class="dp-m-lbl">Longest Common Subsequence (LCS)</span>
+                            <span class="dp-m-desc">Measures similarity logs between two voter terminals.</span>
+                        </div>
+                        <div class="dp-metric-card">
+                            <span class="dp-m-val" id="dp-edit-val">—</span>
+                            <span class="dp-m-lbl">Levenshtein Edit Distance</span>
+                            <span class="dp-m-desc">Identifies close spelling matches in voter registries.</span>
+                        </div>
+                        <div class="dp-metric-card">
+                            <span class="dp-m-val" id="dp-lis-val">—</span>
+                            <span class="dp-m-lbl">Longest Increasing Subsequence (LIS)</span>
+                            <span class="dp-m-desc">Identifies longest streak of increasing voter turnout (turnout list: 10, 22, 9, 33, 21, 50, 41, 60).</span>
+                        </div>
+                        <div class="dp-metric-card">
+                            <span class="dp-m-val" id="dp-mcm-val">—</span>
+                            <span class="dp-m-lbl">Matrix Chain Multiplication (MCM)</span>
+                            <span class="dp-m-desc">Computes optimal ordering to multiply matrix arrays (dims: 10, 20, 30, 40).</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+        </div>
+    </main>
+</div>
+
+<!-- AI Voice Assistant Panel (NEW FEATURE) -->
+<div class="voice-assistant-wrap" id="voice-assistant-wrap">
+    <!-- Floating toggle button -->
+    <button class="voice-fab" id="voice-fab-btn" title="Toggle AI Voice Assistant">
+        <span class="voice-fab-icon">🎙️</span>
+        <span class="voice-fab-pulse"></span>
+    </button>
+
+    <!-- Expanded UI card -->
+    <div class="voice-panel hidden" id="voice-panel-card">
+        <div class="voice-header">
+            <span class="voice-title">🎙️ SECUREVOTE AI ASSISTANT</span>
+            <button class="voice-close-btn" id="voice-close-btn">&times;</button>
+        </div>
+        
+        <div class="voice-body-content">
+            <div class="voice-status-bar">
+                <span class="voice-status-dot" id="voice-status-dot"></span>
+                <span class="voice-status-text" id="voice-status-text">Click the mic to speak...</span>
+            </div>
+
+            <!-- Speech Wave Animation -->
+            <div class="voice-wave-container hidden" id="voice-wave-box">
+                <span class="voice-wave-bar"></span>
+                <span class="voice-wave-bar"></span>
+                <span class="voice-wave-bar"></span>
+                <span class="voice-wave-bar"></span>
+                <span class="voice-wave-bar"></span>
+            </div>
+
+            <!-- Transcript chat logs -->
+            <div class="voice-logs" id="voice-logs-chat">
+                <div class="voice-msg system">
+                    Hello. I am the SecureVote Assistant. Speak a command, e.g.:
+                    <ul>
+                        <li>"Show Registry" (navigate tabs)</li>
+                        <li>"Vote for Party A" (cast ballot)</li>
+                        <li>"Run benchmarks" (sorting test)</li>
+                        <li>"Register Bob" (starts voter setup)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="voice-footer-row">
+            <button class="btn btn-primary btn-sm btn-mic-toggle" id="voice-mic-active-btn">
+                🎙️ Tap to Speak
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

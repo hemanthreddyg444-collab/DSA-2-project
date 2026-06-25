@@ -1,0 +1,11 @@
+# Compiled Java — auto-generated, do not commit
+*.class
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor folders
+.vscode/
+.idea/
